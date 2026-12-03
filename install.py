@@ -27,6 +27,27 @@ def venv_python() -> Path:
     return VENV / ("Scripts/python.exe" if IS_WIN else "bin/python")
 
 
+LOG = ROOT / "setup_log.txt"
+
+
+class _Tee:
+    """Everything printed also goes to setup_log.txt, so a failed setup can be read afterwards."""
+
+    def __init__(self, stream, log):
+        self.stream, self.log = stream, log
+
+    def write(self, text):
+        try:
+            self.stream.write(text)
+        except UnicodeEncodeError:  # a console that cannot show some character
+            self.stream.write(text.encode("ascii", "replace").decode())
+        self.log.write(text)
+        self.log.flush()
+
+    def flush(self):
+        self.stream.flush()
+
+
 def say(step: str, msg: str):
     print(f"\n[{step}] {msg}", flush=True)
 
@@ -34,11 +55,16 @@ def say(step: str, msg: str):
 def run(cmd, env=None):
     cmd = [str(c) for c in cmd]
     print("    " + " ".join(cmd), flush=True)
-    r = subprocess.run(cmd, cwd=ROOT, env=env)
-    if r.returncode != 0:
-        raise SystemExit(f"\nSetup stopped: the command above failed (exit code {r.returncode}).\n"
+    p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding="utf-8", errors="replace", bufsize=1)
+    for line in p.stdout:
+        print(line, end="", flush=True)
+    rc = p.wait()
+    if rc != 0:
+        raise SystemExit(f"\nSetup stopped: the command above failed (exit code {rc}).\n"
                          "Read the message above it, fix the cause, and run the setup again: "
-                         "finished steps are skipped.")
+                         "finished steps are skipped.\n"
+                         f"Everything is saved in {LOG.name}; send that file if you need help.")
 
 
 def venv_ok(code: str) -> bool:
@@ -111,6 +137,9 @@ def status():
 
 def main(argv: list[str]) -> int:
     mode = (argv[1] if len(argv) > 1 else "auto").lower()
+    if mode != "check":
+        log = open(LOG, "w", encoding="utf-8")
+        sys.stdout, sys.stderr = _Tee(sys.stdout, log), _Tee(sys.stderr, log)
     if mode in ("-h", "help"):
         print(__doc__)
         return 0
@@ -148,16 +177,17 @@ def main(argv: list[str]) -> int:
         run(torch_command(target))
 
     say("3/7", "Other Python packages (requirements.txt)")
-    if venv_ok("import transformers, streamlit, plotly, psutil, gguf, pandas, matplotlib, huggingface_hub, pynvml"):
+    if venv_ok("import transformers, streamlit, plotly, psutil, gguf, pandas, matplotlib, huggingface_hub, pynvml, truststore"):
         print("    already installed")
     else:
         run([venv_python(), "-m", "pip", "install", "-r", ROOT / "requirements.txt"])
 
     s = settings()
-    say("4/7", "llama.cpp (the optimised engine)")
-    if s.llama_tool("llama-server"):
-        print(f"    already there: {s.llama_tool('llama-server')}")
-    else:
+    say("4/7", "llama.cpp (the optimised engine, downloaded automatically)")
+    found = s.llama_tool("llama-server")
+    if found and (ROOT / "tools") not in found.parents:
+        print(f"    using your own build: {found}")
+    else:  # checks the installed copy, uses files you already downloaded, or downloads it
         run([venv_python(), ROOT / "scripts" / "get_llamacpp.py"] + (["cpu"] if mode == "cpu" else []))
         if not s.llama_tool("llama-server"):
             raise SystemExit("\nSetup stopped: llama.cpp was not installed, so C2, C4, C5 and C6 cannot run.\n"

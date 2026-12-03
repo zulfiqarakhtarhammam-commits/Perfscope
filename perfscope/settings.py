@@ -61,7 +61,11 @@ class Settings:
             if (c / exe).exists():
                 return c / exe
         found = shutil.which(exe)
-        return Path(found) if found else None
+        if found:
+            return Path(found)
+        # a release unzipped somewhere else inside tools/ (for example tools/llama-b7300-bin-win-cuda-12.4-x64/)
+        hits = sorted((ROOT / "tools").rglob(exe)) if (ROOT / "tools").exists() else []
+        return hits[0] if hits else None
 
     # bench -----------------------------------------------------------------
     @property

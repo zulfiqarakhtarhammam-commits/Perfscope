@@ -83,7 +83,9 @@ def fake_github(fetched, api_ok=True, broken=()):
 
 def run_get_llamacpp(tmp_path, system, machine, nvidia, args, api_ok=True, broken=()):
     m = load("get_llamacpp")
+    m.ROOT = tmp_path
     m.DEST = tmp_path / "tools" / "llama.cpp"
+    m.DOWNLOADS = tmp_path / "Downloads"
     fetched = []
     with mock.patch.object(m.requests, "get", fake_github(fetched, api_ok, broken)), \
             mock.patch.object(m.platform, "system", lambda: system), mock.patch.object(m.platform, "machine", lambda: machine), \
@@ -118,6 +120,52 @@ def test_get_llamacpp_falls_back_to_cpu_build_if_cuda_download_fails(tmp_path):
     m, fetched = run_get_llamacpp(tmp_path, "Windows", "AMD64", True, [], broken=("llama-b7300-bin-win-cuda-12.4-x64.zip",))
     assert fetched[-1] == "llama-b7300-bin-win-cpu-x64.zip" and fetched.count("llama-b7300-bin-win-cuda-12.4-x64.zip") == 3
     assert (m.DEST / "llama-server.exe").exists()
+
+
+def _adopt(tmp_path, nvidia=True):
+    m = load("get_llamacpp")
+    m.ROOT, m.DEST, m.DOWNLOADS = tmp_path, tmp_path / "tools" / "llama.cpp", tmp_path / "Downloads"
+    with mock.patch.object(m.platform, "system", lambda: "Windows"):
+        return m, m.adopt_local(nvidia)
+
+
+def test_uses_a_release_unzipped_into_the_wrong_folder(tmp_path):
+    for folder, files in (("llama-b7300-bin-win-cuda-12.4-x64", ["llama-server.exe", "ggml-cuda.dll"]),
+                          ("cudart-llama-bin-win-cuda-12.4-x64", ["cudart64_12.dll", "cublas64_12.dll"])):
+        d = tmp_path / "tools" / folder
+        d.mkdir(parents=True)
+        for f in files:
+            (d / f).write_bytes(b"x")
+    m, ok = _adopt(tmp_path)
+    assert ok and {"llama-server.exe", "ggml-cuda.dll", "cudart64_12.dll", "cublas64_12.dll"} <= {p.name for p in m.DEST.iterdir()}
+
+
+def test_uses_release_zips_saved_in_downloads(tmp_path):
+    dl = tmp_path / "Downloads"
+    dl.mkdir()
+    for name, files in (("llama-b7300-bin-win-cuda-12.4-x64.zip", ["llama-server.exe", "ggml-cuda.dll"]),
+                        ("cudart-llama-bin-win-cuda-12.4-x64.zip", ["cudart64_12.dll"]),
+                        ("llama-b7300-bin-win-cpu-x64.zip", ["llama-server.exe"])):
+        (dl / name).write_bytes(fake_zip(files))
+    m, ok = _adopt(tmp_path, nvidia=True)
+    assert ok and {"llama-server.exe", "ggml-cuda.dll", "cudart64_12.dll"} <= {p.name for p in m.DEST.iterdir()}
+
+
+def test_nothing_local_means_download(tmp_path):
+    m, ok = _adopt(tmp_path)
+    assert not ok
+
+
+def test_settings_find_llama_server_anywhere_under_tools(tmp_path, monkeypatch):
+    from perfscope import settings
+    monkeypatch.setattr(settings, "ROOT", tmp_path)
+    monkeypatch.setattr(settings, "IS_WINDOWS", True)
+    d = tmp_path / "tools" / "llama-b7300-bin-win-cuda-12.4-x64"
+    d.mkdir(parents=True)
+    (d / "llama-server.exe").write_bytes(b"x")
+    s = settings.load(ROOT / "config" / "perfscope.toml")
+    monkeypatch.setattr(settings.shutil, "which", lambda e: None)
+    assert s.llama_tool("llama-server") == d / "llama-server.exe"
 
 
 def test_verify_reports_missing_server(tmp_path):

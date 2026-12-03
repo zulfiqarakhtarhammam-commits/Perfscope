@@ -20,6 +20,12 @@ sys.path.insert(0, str(ROOT))
 
 from perfscope.settings import load  # noqa: E402
 
+try:  # use the Windows / macOS certificate store, like the browser does
+    import truststore
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+
 GGUF_REPOS = ["unsloth/{name}-GGUF", "Qwen/{name}-GGUF", "ggml-org/{name}-GGUF", "bartowski/Qwen_{name}-GGUF"]
 WANT = {"f16": ["*-F16.gguf", "*-f16.gguf", "*-BF16.gguf", "*-bf16.gguf"], "q8_0": ["*Q8_0.gguf"],
         "q4_k_m": ["*Q4_K_M.gguf", "*q4_k_m.gguf"]}

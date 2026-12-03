@@ -12,5 +12,7 @@ pandas>=2.0
 numpy>=1.26
 matplotlib>=3.8
 requests>=2.31
+# uses the Windows / macOS certificate store, needed on networks that inspect HTTPS (for example campus networks)
+truststore>=0.9
 # optional, for WikiText-2 perplexity and the ARC-Easy quiz (needs access to huggingface.co)
 datasets>=2.18

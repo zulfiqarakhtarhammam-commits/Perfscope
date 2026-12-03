@@ -20,3 +20,4 @@ results/prompts_*.json
 results/ppl_corpus.txt
 results_test/
 *.log
+setup_log.txt

@@ -24,8 +24,15 @@ from pathlib import Path
 
 import requests
 
+try:  # use the Windows / macOS certificate store, like the browser does
+    import truststore
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+
 ROOT = Path(__file__).resolve().parent.parent
 DEST = ROOT / "tools" / "llama.cpp"
+DOWNLOADS = Path.home() / "Downloads"
 REPO = "ggml-org/llama.cpp"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 MANUAL = (f"Manual fix: open https://github.com/{REPO}/releases/latest, download the zip files for your system\n"
@@ -86,6 +93,59 @@ def pick(assets, must, avoid=()):
     return None
 
 
+def unzip_flat(zpath: Path) -> None:
+    """Unzip every file of a release zip directly into DEST (no subfolders)."""
+    DEST.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zpath) as z:
+        for m in z.infolist():
+            if m.is_dir():
+                continue
+            with z.open(m) as src, open(DEST / Path(m.filename).name, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def adopt_local(want_cuda: bool) -> bool:
+    """Use llama.cpp files that are already on this computer, so nothing has to be downloaded:
+    a release unzipped into another folder under tools/, or the release zips saved in tools/, the
+    project folder or Downloads. Returns True if llama-server is now in DEST."""
+    exe = server_path().name
+    if server_path().exists():
+        return True
+    tools = ROOT / "tools"
+    hits = [p for p in tools.rglob(exe) if p.parent != DEST] if tools.exists() else []
+    if hits:
+        src = hits[0].parent
+        print(f"found {exe} in {src}; copying it and the files next to it into {DEST}")
+        DEST.mkdir(parents=True, exist_ok=True)
+        dirs = {src} | {p.parent for p in tools.rglob("cudart64_*.dll")} | {p.parent for p in tools.rglob("cublas64_*.dll")}
+        for d in dirs:
+            for f in d.iterdir():
+                if f.is_file():
+                    shutil.copy2(f, DEST / f.name)
+        return server_path().exists()
+    places = [tools, ROOT, DOWNLOADS]
+    zips = [z for d in places if d.exists() for z in d.glob("*.zip")]
+    os_tag = {"Windows": "bin-win", "Linux": "bin-ubuntu", "Darwin": "bin-macos"}.get(platform.system(), "?")
+    builds = [z for z in zips if z.name.startswith("llama-") and os_tag in z.name and "vulkan" not in z.name]
+    if want_cuda:
+        builds = [z for z in builds if "cuda" in z.name] or [z for z in builds if "cpu" in z.name]
+    else:
+        builds = [z for z in builds if "cuda" not in z.name]
+    if not builds:
+        return False
+    chosen = sorted(builds, key=lambda z: z.stat().st_mtime)[-1]
+    print(f"using the downloaded file {chosen}")
+    unzip_flat(chosen)
+    if "cuda" in chosen.name:
+        rts = [z for z in zips if z.name.startswith("cudart-") and os_tag in z.name]
+        if rts:
+            print(f"using the downloaded file {sorted(rts, key=lambda z: z.stat().st_mtime)[-1]}")
+            unzip_flat(sorted(rts, key=lambda z: z.stat().st_mtime)[-1])
+        else:
+            print("warning: no cudart-llama-bin-win-cuda zip found next to it; the GPU engine needs its DLLs")
+    return server_path().exists()
+
+
 def fetch(asset):
     """Download (with retries and progress) and unzip every file flat into DEST."""
     if asset is None:
@@ -106,17 +166,20 @@ def fetch(asset):
                         if total and 100 * done // total >= shown + 10:
                             shown = 100 * done // total
                             print(f"  {shown:3d} %", flush=True)
-            with zipfile.ZipFile(tmp) as z:
-                for m in z.infolist():
-                    if m.is_dir():
-                        continue
-                    with z.open(m) as src, open(DEST / Path(m.filename).name, "wb") as dst:
-                        shutil.copyfileobj(src, dst)
+            unzip_flat(tmp)
             tmp.unlink(missing_ok=True)
             return
         except (requests.RequestException, zipfile.BadZipFile, OSError) as e:
             print(f"  download failed ({e.__class__.__name__}: {str(e)[:100]}), retry {attempt + 1} of 3")
             time.sleep(3 * (attempt + 1))
+    curl = shutil.which("curl")  # built into Windows 10 and 11; uses the system's own network stack
+    if curl:
+        print("  trying the system's curl instead", flush=True)
+        r = subprocess.run([curl, "-L", "--fail", "--retry", "3", "-o", str(tmp), asset["url"]])
+        if r.returncode == 0 and zipfile.is_zipfile(tmp):
+            unzip_flat(tmp)
+            tmp.unlink(missing_ok=True)
+            return
     raise RuntimeError(f"could not download {asset['name']}")
 
 
@@ -146,6 +209,11 @@ def main():
     ap.add_argument("mode", nargs="?", default="auto", choices=["auto", "cpu"])
     a = ap.parse_args()
     a.cpu = a.mode == "cpu"
+    want_cuda = platform.system() == "Windows" and not a.cpu and has_nvidia()
+    if adopt_local(want_cuda):
+        verify()
+        print(f"installed into {DEST} (no download needed)")
+        return
     tag, assets = release_assets()
     print(f"llama.cpp release {tag}")
     DEST.mkdir(parents=True, exist_ok=True)
@@ -153,7 +221,7 @@ def main():
     if system == "Windows":
         cpu_build = pick(assets, ["bin-win-cpu", "x64"]) or pick(assets, ["bin-win", "x64"],
                                                                  avoid=["cuda", "vulkan", "sycl", "hip", "arm", "opencl"])
-        if not a.cpu and has_nvidia():
+        if want_cuda:
             main_a = pick(assets, ["bin-win-cuda-12", "x64"], avoid=["cudart"]) or pick(assets, ["bin-win-cuda", "x64"], avoid=["cudart"])
             rt = (pick(assets, ["cudart", "win", main_a["name"].split("cuda-")[1].split("-")[0]]) if main_a else None) \
                 or pick(assets, ["cudart", "win", "cuda-12"]) or pick(assets, ["cudart", "win"])
