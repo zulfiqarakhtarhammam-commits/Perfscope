@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PerfScope architecture</title>
+<style>
+  body { margin: 0; background: #fff; font-family: "DejaVu Sans", Arial, sans-serif; color: #191919; }
+  .wrap { width: 1200px; height: 730px; position: relative; }
+  .box { position: absolute; width: 260px; border: 2px solid var(--c); border-radius: 12px; background: var(--bg); padding: 12px 14px; box-sizing: border-box; }
+  .box h3 { margin: 0 0 6px; font-size: 16px; color: var(--c); }
+  .box p { margin: 0; font-size: 12.5px; line-height: 1.42; color: #333; }
+  .box p b { color: #191919; }
+  .lane { position: absolute; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #888; }
+  svg { position: absolute; left: 0; top: 0; }
+  .lbl { position: absolute; font-size: 12px; color: #666; background: #fff; padding: 0 4px; }
+</style></head>
+<body><div class="wrap">
+  <svg width="1200" height="730">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs>
+    <g stroke="#666" stroke-width="2" fill="none" marker-end="url(#a)">
+      <path d="M280,140 L318,140"/>
+      <path d="M580,140 L618,140"/>
+      <path d="M880,140 L918,140"/>
+      <path d="M1050,232 L1050,292"/>
+      <path d="M990,232 L990,262 L750,262 L750,292"/>
+      <path d="M450,232 L450,486"/>
+      <path d="M1050,422 L1050,452 L520,452 L520,486"/>
+      <path d="M320,570 L282,570"/>
+      <path d="M580,570 L618,570"/>
+      <path d="M920,570 L882,570"/>
+      <path d="M450,652 L450,676 L1050,676 L1050,656"/>
+    </g>
+  </svg>
+  <div class="lane" style="left:20px;top:22px">Workload</div>
+  <div class="lane" style="left:320px;top:22px">Runner and switches</div>
+  <div class="lane" style="left:620px;top:22px">Engines</div>
+  <div class="lane" style="left:920px;top:22px">Laptop</div>
+  <div class="lane" style="left:20px;top:462px">Store, explain, show</div>
+
+  <div class="box" style="--c:#257de0;--bg:#f3f8fe;left:20px;top:44px;height:188px">
+    <h3>1. AI workload</h3>
+    <p><b>Qwen3 0.6B</b>, open source<br>50 questions, each exactly<br><b>256 tokens</b> long<br><b>128 new tokens</b>, greedy<br>quality: perplexity and quiz</p>
+  </div>
+  <div class="box" style="--c:#6a4ce2;--bg:#f6f4fe;left:320px;top:44px;height:188px">
+    <h3>2. Runner and switches</h3>
+    <p>multithreading, GPU offload,<br>optimised engine,<br>quantisation, batching<br>ladder <b>C0 to C6</b>, 3 repeats<br><b>token logger</b>: time of<br>every token</p>
+  </div>
+  <div class="box" style="--c:#00a888;--bg:#f0fbf8;left:620px;top:44px;height:188px">
+    <h3>3. Inference engines</h3>
+    <p><b>PyTorch</b> (Transformers)<br>CPU FP32 or INT8, GPU FP16<br><b>llama.cpp</b> (llama-server)<br>SIMD kernels, 16/8/4-bit,<br>CUDA graphs, continuous<br>batching</p>
+  </div>
+  <div class="box" style="--c:#f47230;--bg:#fff6f1;left:920px;top:44px;height:188px">
+    <h3>4. Laptop hardware</h3>
+    <p><b>CPU</b>: cores, SIMD units,<br>caches<br><b>RAM</b>: system memory<br>bandwidth<br><b>NVIDIA GPU</b>: CUDA and<br>Tensor Cores, VRAM</p>
+  </div>
+  <div class="box" style="--c:#666;--bg:#f7f7f7;left:620px;top:294px;height:128px">
+    <h3 style="color:#444">Calibration</h3>
+    <p>measured peaks of this<br>machine: memory bandwidth<br>and FLOP/s (roofline roofs)</p>
+  </div>
+  <div class="box" style="--c:#d28e05;--bg:#fffaf0;left:920px;top:294px;height:128px">
+    <h3>5. Monitoring agent</h3>
+    <p>separate process, 1 Hz<br><b>psutil</b>: CPU per core, RAM<br><b>NVML</b>: GPU busy, VRAM,<br>heat, power, throttling</p>
+  </div>
+  <div class="box" style="--c:#ec4647;--bg:#fef3f3;left:20px;top:488px;height:164px">
+    <h3>7. Bottleneck detector</h3>
+    <p>7 rules on bandwidth,<br>compute, cores, VRAM, heat<br><b>memory-bound, serial-bound,<br>overhead-bound, VRAM,<br>interference, throttling</b></p>
+  </div>
+  <div class="box" style="--c:#191919;--bg:#fff;left:320px;top:488px;height:164px">
+    <h3 style="color:#191919">6. Metrics store</h3>
+    <p><b>SQLite</b>: runs, requests,<br>every token time and every<br>hardware sample, all on<br><b>shared timestamps</b></p>
+  </div>
+  <div class="box" style="--c:#257de0;--bg:#f3f8fe;left:620px;top:488px;height:164px">
+    <h3>8. Live dashboard</h3>
+    <p>Streamlit: HPC switches,<br>answer and tiles live,<br>CPU per core, "where the<br>limit is", diagnosis and<br>the next switch to try</p>
+  </div>
+  <div class="box" style="--c:#00a888;--bg:#f0fbf8;left:920px;top:488px;height:164px">
+    <h3>9. Analysis</h3>
+    <p>speedup, efficiency,<br><b>Amdahl and Gustafson</b>,<br><b>roofline</b>, batching,<br>prompt length, overhead,<br>all report figures</p>
+  </div>
+  <div class="lbl" style="left:458px;top:350px">token times</div>
+  <div class="lbl" style="left:560px;top:443px">hardware samples</div>
+  <div class="lbl" style="left:700px;top:668px">runs and samples for the analysis</div>
+  <div class="lbl" style="left:879px;top:540px">figures</div>
+  <div style="position:absolute;left:20px;top:700px;font-size:13px;color:#666">A question goes from the runner to an engine; the token logger and the monitor write to one store, which feeds the detector, the dashboard and the analysis.</div>
+</div></body></html>

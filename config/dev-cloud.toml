@@ -1,0 +1,44 @@
+# PerfScope configuration.
+# Paths are relative to the project folder unless they are absolute.
+
+[model]
+name = "Qwen3-0.6B"
+# PyTorch engine (C0, C1, C3): a Hugging Face model id or a local folder.
+hf_path = "models/hf/Qwen3-0.6B"   # converted from the GGUF (huggingface.co was not reachable)
+# Folder with the GGUF files used by the llama.cpp engine (C2, C4, C5, C6).
+gguf_dir = "models"
+gguf_f16 = "Qwen3-0.6B-F16.gguf"
+gguf_q8_0 = "Qwen3-0.6B-Q8_0.gguf"
+gguf_q4_k_m = "Qwen3-0.6B-Q4_K_M.gguf"
+
+[llamacpp]
+# Folder that contains llama-server, llama-bench, llama-quantize and llama-perplexity
+# (on Windows: the unzipped llama.cpp release, for example the CUDA 12 build).
+bin_dir = "tools/llama.cpp"
+
+[bench]
+# "full" is the protocol from the proposal. "dev" is a shorter version for slow machines.
+profile = "dev"
+results_dir = "results/dev-cloud"
+
+[bench.full]
+n_prompts = 50
+prompt_tokens = 256
+new_tokens = 128
+repeats = 3
+
+[bench.dev]
+n_prompts = 10
+prompt_tokens = 256
+new_tokens = 128
+repeats = 3
+
+[monitor]
+interval_s = 1.0
+
+[hardware]
+# Leave at 0 to use the values measured by "python -m perfscope.calibrate".
+cpu_peak_bandwidth_gbs = 0
+cpu_peak_gflops = 0
+gpu_peak_bandwidth_gbs = 0
+gpu_peak_tflops_fp16 = 0

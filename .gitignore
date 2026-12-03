@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Downloaded by the setup (several GB): never commit these
+models/*
+!models/.gitkeep
+tools/*
+!tools/.gitkeep
+
+# Machine-specific results (summary.md and figures/ can be committed if you want to show them)
+results/*.db
+results/*.db-wal
+results/*.db-shm
+results/calibration.json
+results/logs/
+results/prompts_*.json
+results/ppl_corpus.txt
+results_test/
+*.log

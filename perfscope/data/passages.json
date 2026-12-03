@@ -1,0 +1,112 @@
+[
+  {
+    "topic": "CPU caches",
+    "text": "A modern processor can perform billions of operations every second, but main memory cannot deliver data nearly that fast. To hide this gap, every CPU core has small, very fast memories called caches. The level 1 cache is the smallest and fastest, often only tens of kilobytes, and it sits right next to the execution units. The level 2 cache is larger and a little slower, and the level 3 cache is shared by all cores on the chip and can hold tens of megabytes. When the processor needs a value, it first looks in the level 1 cache. If the value is there, the access takes only a few cycles. If it is missing, the request moves outward to the next level, and in the worst case all the way to main memory, which can cost hundreds of cycles. Programs run fastest when they reuse data that is already in a cache and when they read memory in long, sequential runs, because the hardware fetches whole cache lines of 64 bytes at a time and can predict the next lines. Programs that jump randomly through a large data set spend most of their time waiting for memory instead of computing.",
+    "questions": [
+      "Why do CPU cores have caches?",
+      "Which cache level is shared by all cores on the chip?",
+      "What happens when a value is not found in the level 1 cache?",
+      "How many bytes does the hardware usually fetch at a time from memory?",
+      "Why are random memory accesses slow?"
+    ]
+  },
+  {
+    "topic": "Graphics processors",
+    "text": "A graphics processing unit, or GPU, was originally designed to draw images on a screen, a task that requires the same small calculation to be repeated for millions of pixels. Instead of a few powerful cores, a GPU contains thousands of simpler arithmetic units grouped into streaming multiprocessors. Each multiprocessor runs many threads at once and switches between groups of threads whenever one group is waiting for memory, which keeps the arithmetic units busy. A GPU also has its own memory, called video memory or VRAM, connected by a very wide bus that can move hundreds of gigabytes per second. Because neural networks are built mostly from large matrix multiplications, they fit this design very well. Modern NVIDIA GPUs add Tensor Cores, special units that multiply small matrices in half precision or lower precision in a single step. The main limits of a GPU are the size of its memory, the speed of that memory, and the cost of moving data between the GPU and the rest of the computer over the PCI Express bus. A program that sends many small pieces of work to the GPU, one at a time, can leave it idle for most of the time even though it reports high utilisation.",
+    "questions": [
+      "What task were GPUs originally designed for?",
+      "Why do neural networks run well on GPUs?",
+      "What are Tensor Cores?",
+      "What is VRAM?",
+      "What can leave a GPU idle even when utilisation looks high?"
+    ]
+  },
+  {
+    "topic": "Language model inference",
+    "text": "A large language model produces text one token at a time. A token is usually a word or a piece of a word. When a prompt arrives, the model first reads all of the prompt tokens together in a step called prefill. Prefill performs a large amount of arithmetic, and because many tokens are processed at once, the hardware can reuse each weight many times, so this step is usually limited by compute. After prefill, the model enters the decode phase. In every decode step it predicts exactly one new token, appends it to the text, and repeats. To avoid recomputing the whole history, the model stores intermediate results for every previous token in a structure called the key value cache. During decode, each new token requires reading every weight of the model from memory but performs only about two arithmetic operations per weight. For this reason decode speed is usually limited by memory bandwidth rather than by arithmetic speed. Serving several requests at the same time, which is called batching, lets one read of the weights produce one token for every request in the batch, so the total number of tokens per second grows while each single request becomes only a little slower.",
+    "questions": [
+      "What is a token?",
+      "What happens during the prefill step?",
+      "What is stored in the key value cache?",
+      "Why is decode speed usually limited by memory bandwidth?",
+      "How does batching increase the total tokens per second?"
+    ]
+  },
+  {
+    "topic": "Solar panels",
+    "text": "A solar panel turns sunlight directly into electricity using the photovoltaic effect. Most panels are made of silicon cells. Each cell contains two layers of silicon that have been treated with small amounts of other elements, so that one layer has extra electrons and the other has places where electrons are missing. Where the two layers meet, an electric field forms. When light strikes the cell, it can give an electron enough energy to break free, and the electric field pushes the free electrons in one direction, which creates a current. A single cell produces only about half a volt, so many cells are connected in series inside a panel. The power from a panel is direct current, and an inverter converts it to the alternating current used in homes. Typical commercial panels convert around twenty percent of the incoming sunlight into electricity. Their output falls when the cells become hot, when dust covers the surface, or when part of the panel is shaded, because one shaded cell can limit the current of the whole string. Panels in tropical countries receive strong sunlight all year, but high temperatures reduce their efficiency, so good ventilation behind the panel helps.",
+    "questions": [
+      "What effect do solar panels use to produce electricity?",
+      "Why are many cells connected in series?",
+      "What does an inverter do?",
+      "About what percentage of sunlight do typical panels convert?",
+      "Why can a single shaded cell reduce the output of the whole string?"
+    ]
+  },
+  {
+    "topic": "The water cycle",
+    "text": "Water on Earth moves in a continuous loop called the water cycle. Energy from the Sun heats oceans, lakes and rivers, and some of the water evaporates into the air as water vapour. Plants also release water vapour through tiny openings in their leaves, a process called transpiration. Warm, moist air rises, and as it rises it cools. Cooler air cannot hold as much vapour, so the vapour condenses on tiny particles of dust or salt and forms the droplets that make up clouds. When droplets collide and grow heavy enough, they fall as precipitation, which may be rain, snow or hail depending on the temperature. Some of the water that reaches the ground flows over the surface into rivers and back to the sea. Some soaks into the soil and becomes groundwater, which can stay underground for days or for thousands of years before it reaches a spring or a well. In tropical regions, strong heating and high humidity produce frequent afternoon thunderstorms. The water cycle also moves heat around the planet, because evaporation absorbs energy in one place and condensation releases it in another.",
+    "questions": [
+      "What provides the energy that drives the water cycle?",
+      "What is transpiration?",
+      "Why does rising air form clouds?",
+      "What is groundwater?",
+      "How does the water cycle move heat around the planet?"
+    ]
+  },
+  {
+    "topic": "Volcanoes",
+    "text": "A volcano is an opening in the crust of the Earth through which molten rock, gases and ash escape. Molten rock below the surface is called magma, and once it reaches the surface it is called lava. Most volcanoes form where tectonic plates meet. Where one plate sinks beneath another in a process called subduction, water carried down with the sinking plate lowers the melting point of the rock above it, and magma rises toward the surface. Indonesia lies along such a boundary and has more active volcanoes than almost any other country. The behaviour of an eruption depends strongly on the magma. Runny magma with little silica lets gas escape easily and tends to produce flowing lava. Sticky magma rich in silica traps gas until the pressure becomes very high, which can lead to violent explosions and to pyroclastic flows, fast moving clouds of hot gas and rock that are among the most dangerous volcanic hazards. Scientists monitor volcanoes by measuring small earthquakes, changes in the shape of the ground, and the gases that are released, which helps authorities decide when people should be evacuated.",
+    "questions": [
+      "What is the difference between magma and lava?",
+      "Where do most volcanoes form?",
+      "Why does subduction produce magma?",
+      "Why can silica rich magma cause violent explosions?",
+      "How do scientists monitor volcanoes?"
+    ]
+  },
+  {
+    "topic": "Photosynthesis",
+    "text": "Photosynthesis is the process that plants, algae and some bacteria use to store the energy of sunlight in chemical form. It takes place mainly in the leaves, inside small structures called chloroplasts that contain the green pigment chlorophyll. Chlorophyll absorbs red and blue light strongly and reflects green light, which is why leaves look green. In the first stage of photosynthesis, the light dependent reactions, absorbed light energy is used to split water molecules. This releases oxygen as a by product and produces energy carrying molecules. In the second stage, often called the Calvin cycle, the plant uses those energy carriers to combine carbon dioxide from the air into sugars. The sugars are used for growth, stored as starch, or broken down again to release energy when the plant needs it. The overall result is that carbon dioxide and water, with the help of light, become sugar and oxygen. The rate of photosynthesis depends on the amount of light, the concentration of carbon dioxide and the temperature. Almost all of the oxygen in the atmosphere and almost all of the food eaten by animals comes, directly or indirectly, from photosynthesis.",
+    "questions": [
+      "Where in the plant does photosynthesis mainly take place?",
+      "Why do leaves look green?",
+      "What is released when water molecules are split?",
+      "What happens in the Calvin cycle?",
+      "What factors affect the rate of photosynthesis?"
+    ]
+  },
+  {
+    "topic": "Transistors",
+    "text": "The transistor is the basic building block of all modern electronics. It is a small semiconductor device that can act as a switch or as an amplifier. The first working transistor was demonstrated at Bell Laboratories in 1947, and it quickly replaced the bulky and unreliable vacuum tubes used in early computers. Today almost all digital chips use a type called the metal oxide semiconductor field effect transistor, or MOSFET. In a MOSFET, a voltage applied to a terminal called the gate creates an electric field that opens or closes a conducting channel between two other terminals, the source and the drain. Because the gate is insulated, very little current is needed to hold the switch in one state. Engineers have made transistors smaller year after year, which allowed more of them to fit on one chip. This trend, described by Moore's law, took processors from a few thousand transistors in the early 1970s to tens of billions today. As transistors approach the size of a few atoms, shrinking them further has become very difficult, so the industry now also relies on new transistor shapes, three dimensional stacking and specialised processors to keep improving performance.",
+    "questions": [
+      "What two roles can a transistor play?",
+      "Where was the first working transistor demonstrated?",
+      "How does the gate of a MOSFET control the channel?",
+      "What does Moore's law describe?",
+      "Why has shrinking transistors become difficult?"
+    ]
+  },
+  {
+    "topic": "Lithium ion batteries",
+    "text": "A lithium ion battery stores energy by moving lithium ions between two electrodes. The negative electrode is usually made of graphite and the positive electrode is made of a metal oxide or phosphate. The two electrodes are separated by a thin porous film soaked in an electrolyte that lets ions pass but blocks electrons. When the battery is charged, an external source pushes lithium ions out of the positive electrode, through the electrolyte, and into the layers of the graphite. When the battery is used, the ions flow back and the electrons travel through the external circuit, powering the device. Lithium ion batteries are popular because they store a lot of energy for their weight and lose very little charge when they are not in use. They do wear out slowly: each charge cycle causes small side reactions that consume lithium and increase internal resistance. High temperatures and keeping the battery at full charge for long periods speed up this ageing. A battery management system measures the voltage, current and temperature of the cells and stops charging or discharging when a limit is reached, because overcharging or physical damage can cause the cell to overheat dangerously.",
+    "questions": [
+      "What material is usually used for the negative electrode?",
+      "What does the separator do?",
+      "What happens to lithium ions when the battery is charged?",
+      "Why do lithium ion batteries wear out over time?",
+      "What does a battery management system measure?"
+    ]
+  },
+  {
+    "topic": "Internet packets",
+    "text": "When you send a message over the internet, it is not sent as one continuous stream. Instead, the data is broken into small pieces called packets. Each packet carries a header with the address of the sender and of the destination, together with information that allows the pieces to be put back in order. Routers along the way read the destination address and forward each packet toward its target, choosing the next hop based on routing tables that are updated as network conditions change. Different packets from the same message may travel along different paths and arrive out of order. The Transmission Control Protocol, known as TCP, runs on the computers at both ends. It numbers the packets, asks for missing packets to be sent again, and slows down the sender when the network becomes congested. This makes the connection reliable even though individual links may lose data. For applications such as video calls, where a late packet is useless, a simpler protocol called UDP is often used instead, because it avoids the delay of waiting for retransmissions. The time a packet needs to travel is called latency, while the amount of data that can be delivered per second is called bandwidth.",
+    "questions": [
+      "Why is data broken into packets?",
+      "What information does a packet header carry?",
+      "What does a router do with a packet?",
+      "How does TCP make a connection reliable?",
+      "What is the difference between latency and bandwidth?"
+    ]
+  }
+]
